@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>997 GTS Finder — Consolidated Search</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #191919;
+    --border: #2a2a2a;
+    --accent: #e8c97a;
+    --text: #e8e4dc;
+    --muted: #666;
+    --green: #4caf73;
+    --red: #e74c3c;
+    --blue: #5b9bd5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 36px 40px 28px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #0d0d0d 0%, #0a0a0a 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,201,122,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,201,122,0.025) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  .header-inner {
+    position: relative;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* SERVER STATUS */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+
+  .status-dot.online { background: var(--green); animation: pulse 2s infinite; }
+  .status-dot.offline { background: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .status-text strong { color: var(--text); }
+
+  /* LAYOUT */
+  .layout {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px 40px;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* SIDEBAR */
+  .sidebar { position: sticky; top: 20px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .panel-body { padding: 16px; }
+
+  .field-group { margin-bottom: 16px; }
+  .field-group:last-child { margin-bottom: 0; }
+
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 11px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    border-radius: 2px;
+    outline: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 11px;
+    pointer-events: none;
+  }
+
+  .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* SOURCE TOGGLES */
+  .source-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .source-toggle:last-child { margin-bottom: 0; }
+  .source-toggle:has(input:checked) { border-color: rgba(232,201,122,0.3); }
+
+  .source-toggle input { display: none; }
+
+  .source-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .toggle-pill {
+    width: 28px;
+    height: 15px;
+    background: var(--border);
+    border-radius: 8px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .source-toggle:has(input:checked) .toggle-pill { background: var(--accent); }
+
+  .toggle-pill::after {
+    content: '';
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+  }
+
+  .source-toggle:has(input:checked) .toggle-pill::after { transform: translateX(13px); }
+
+  .source-badge-sm {
+    font-family: 'DM Mono', monospace;
+    font-size: 7px;
+    padding: 2px 5px;
+    border-radius: 1px;
+    letter-spacing: 0.1em;
+    margin-left: 6px;
+  }
+
+  .b-auction { background: rgba(232,201,122,0.1); color: var(--accent); }
+  .b-canada  { background: rgba(231,76,60,0.1); color: var(--red); }
+
+  /* SEARCH BUTTON */
+  .search-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .search-btn:hover { background: #f0d48a; }
+  .search-btn:active { transform: scale(0.98); }
+  .search-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* RESULTS AREA */
+  .results-area {}
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .result-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  .result-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .toolbar-right { display: flex; align-items: center; gap: 10px; }
+
+  .sort-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .sort-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    width: auto;
+  }
+
+  /* SOURCE FILTER PILLS */
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+
+  .pill.active { border-color: var(--accent); color: var(--accent); background: rgba(232,201,122,0.07); }
+  .pill:hover { border-color: rgba(232,201,122,0.4); color: var(--text); }
+
+  /* LISTING TABLE */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead th {
+    background: var(--surface);
+    padding: 11px 14px;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+  }
+
+  thead th:hover { color: var(--accent); }
+  thead th.sorted { color: var(--accent); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  td {
+    padding: 12px 14px;
+    vertical-align: middle;
+  }
+
+  .td-thumb {
+    width: 80px;
+    padding: 8px 14px;
+  }
+
+  .car-thumb {
+    width: 72px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 2px;
+    background: var(--surface2);
+    display: block;
+  }
+
+  .thumb-placeholder {
+    width: 72px;
+    height: 50px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    color: var(--border);
+  }
+
+  .td-title { max-width: 320px; }
+
+  .listing-title {
+    font-weight: 500;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 3px;
+  }
+
+  .listing-notes {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .source-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 7.5px;
+    padding: 2px 6px;
+    border-radius: 1px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .tag-auction { background: rgba(232,201,122,0.1); color: var(--accent); border: 1px solid rgba(232,201,122,0.2); }
+  .tag-canada  { background: rgba(231,76,60,0.1); color: var(--red); border: 1px solid rgba(231,76,60,0.2); }
+  .tag-usa     { background: rgba(91,155,213,0.1); color: var(--blue); border: 1px solid rgba(91,155,213,0.2); }
+
+  .price-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .price-cell.unknown { color: var(--muted); font-size: 11px; }
+
+  .year-cell {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  .location-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .open-btn {
+    display: inline-block;
+    padding: 5px 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .open-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* LOADING */
+  .loading-state {
+    padding: 60px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .loading-sources {
+    margin-top: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* EMPTY / ERROR */
+  .empty-state {
+    padding: 60px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 2px;
+  }
+
+  .empty-icon {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    color: var(--border);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .empty-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .error-box {
+    padding: 20px;
+    background: rgba(231,76,60,0.06);
+    border: 1px solid rgba(231,76,60,0.2);
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    line-height: 1.7;
+  }
+
+  /* SERVER OFFLINE NOTICE */
+  .offline-notice {
+    padding: 16px 20px;
+    background: rgba(231,76,60,0.06);
+    border: 1px solid rgba(231,76,60,0.2);
+    border-radius: 2px;
+    margin-bottom: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--red);
+    line-height: 1.8;
+    display: none;
+  }
+
+  .offline-notice strong { color: var(--text); }
+  .offline-notice code {
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    display: flex;
+    gap: 20px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .sum-item { display: flex; flex-direction: column; gap: 2px; }
+
+  .sum-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .sum-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .sum-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 16px; }
+    .sidebar { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-grid"></div>
+  <div class="header-inner">
+    <div>
+      <div class="logo">997 <span>GTS</span> Finder</div>
+      <div class="logo-sub">Consolidated Listings · Manual Transmission · All Sources</div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">Checking server...</div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Filters</div>
+      </div>
+      <div class="panel-body">
+
+        <div class="field-group">
+          <label class="field-label">Year Range</label>
+          <div class="range-row">
+            <input type="number" id="yearFrom" value="2011" min="2010" max="2013" placeholder="From">
+            <input type="number" id="yearTo"   value="2012" min="2010" max="2013" placeholder="To">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Max Budget (CAD)</label>
+          <input type="number" id="maxPrice" placeholder="e.g. 130000" step="5000">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Sources to Search</label>
+
+          <label class="source-toggle">
+            <span>
+              <span class="source-name">Bring a Trailer</span>
+              <span class="source-badge-sm b-auction">AUCTION</span>
+            </span>
+            <div class="toggle-pill"></div>
+            <input type="checkbox" id="srcBat" value="bat" checked>
+          </label>
+
+          <label class="source-toggle">
+            <span>
+              <span class="source-name">Autotrader Canada</span>
+              <span class="source-badge-sm b-canada">CANADA</span>
+            </span>
+            <div class="toggle-pill"></div>
+            <input type="checkbox" id="srcAt" value="autotrader" checked>
+          </label>
+
+          <label class="source-toggle">
+            <span>
+              <span class="source-name">Kijiji Autos</span>
+              <span class="source-badge-sm b-canada">CANADA</span>
+            </span>
+            <div class="toggle-pill"></div>
+            <input type="checkbox" id="srcKijiji" value="kijiji" checked>
+          </label>
+        </div>
+
+        <button class="search-btn" id="searchBtn" onclick="fetchListings()">SEARCH ALL SOURCES →</button>
+      </div>
+    </div>
+
+    <!-- TECH NOTE -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">About This App</div>
+      </div>
+      <div class="panel-body" style="font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); line-height:1.8;">
+        This app fetches live listings through your local Python server running at <span style="color:var(--accent)">localhost:5000</span>. The server bypasses browser CORS restrictions to pull real data from each platform and return it here in one unified view.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN RESULTS -->
+  <div class="results-area">
+
+    <div class="offline-notice" id="offlineNotice">
+      <strong>⚠ Local server is not running.</strong><br>
+      Open Terminal and run: <code>python3 server.py</code><br>
+      Then click Search again. The server must be running for listings to load.
+    </div>
+
+    <!-- DEFAULT STATE -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">997</div>
+      <div class="empty-label">Set filters and click Search to load live listings</div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-state" id="loadingState" style="display:none;">
+      <div class="spinner"></div>
+      <div class="loading-text">Fetching listings...</div>
+      <div class="loading-sources" id="loadingSources"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultsContent" style="display:none;">
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div>
+            <div class="result-count" id="resultCount">—</div>
+            <div class="result-sub">listings found</div>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <span class="sort-label">Sort by</span>
+          <select class="sort-select" id="sortSelect" onchange="renderTable()">
+            <option value="price_asc">Price: Low → High</option>
+            <option value="price_desc">Price: High → Low</option>
+            <option value="year_desc">Year: Newest</option>
+            <option value="year_asc">Year: Oldest</option>
+            <option value="source">Source</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SUMMARY BAR -->
+      <div class="summary-bar" id="summaryBar"></div>
+
+      <!-- FILTER PILLS -->
+      <div class="filter-pills" id="filterPills"></div>
+
+      <!-- TABLE -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px;">Photo</th>
+              <th onclick="setSortAndRender('title')">Listing</th>
+              <th onclick="setSortAndRender('year_desc')">Year</th>
+              <th onclick="setSortAndRender('price_asc')">Price</th>
+              <th>Location</th>
+              <th>Source</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="listingsBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:5000';
+  let allListings = [];
+  let activeSourceFilter = 'all';
+
+  // Check server health on load
+  async function checkServer() {
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    try {
+      const resp = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(3000) });
+      if (resp.ok) {
+        dot.className = 'status-dot online';
+        text.innerHTML = '<strong>Server online</strong> · localhost:5000 · Ready';
+        document.getElementById('offlineNotice').style.display = 'none';
+        return true;
+      }
+    } catch (e) {
+      dot.className = 'status-dot offline';
+      text.innerHTML = '<strong>Server offline</strong> · Run: python3 server.py';
+    }
+    return false;
+  }
+
+  async function fetchListings() {
+    const online = await checkServer();
+    if (!online) {
+      document.getElementById('offlineNotice').style.display = 'block';
+      document.getElementById('emptyState').style.display = 'none';
+      return;
+    }
+
+    const yearFrom = document.getElementById('yearFrom').value;
+    const yearTo   = document.getElementById('yearTo').value;
+    const maxPrice = document.getElementById('maxPrice').value;
+
+    const sources = ['srcBat','srcAt','srcKijiji']
+      .filter(id => document.getElementById(id).checked)
+      .map(id => document.getElementById(id).value);
+
+    if (sources.length === 0) {
+      alert('Please enable at least one source.');
+      return;
+    }
+
+    // Show loading
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'none';
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('offlineNotice').style.display = 'none';
+    document.getElementById('searchBtn').disabled = true;
+
+    const sourceNames = { bat: 'Bring a Trailer', autotrader: 'Autotrader Canada', kijiji: 'Kijiji Autos' };
+    document.getElementById('loadingSources').textContent =
+      'Searching: ' + sources.map(s => sourceNames[s]).join(', ');
+
+    try {
+      const params = new URLSearchParams({
+        yearFrom, yearTo, maxPrice,
+        sources: sources.join(',')
+      });
+
+      const resp = await fetch(`${API}/api/listings?${params}`);
+      const data = await resp.json();
+      allListings = data.listings || [];
+
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('resultsContent').style.display = 'block';
+      activeSourceFilter = 'all';
+      buildSummary();
+      buildPills();
+      renderTable();
+
+    } catch (e) {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('emptyState').innerHTML = `
+        <div class="error-box">
+          Error fetching listings: ${e.message}<br>
+          Make sure the Python server is running and try again.
+        </div>`;
+    } finally {
+      document.getElementById('searchBtn').disabled = false;
+    }
+  }
+
+  function buildSummary() {
+    const priced = allListings.filter(l => l.price_raw > 0).map(l => l.price_raw);
+    const minP = priced.length ? Math.min(...priced) : null;
+    const maxP = priced.length ? Math.max(...priced) : null;
+    const avgP = priced.length ? Math.round(priced.reduce((a,b)=>a+b,0)/priced.length) : null;
+
+    const sources = [...new Set(allListings.map(l => l.source))];
+
+    document.getElementById('summaryBar').innerHTML = `
+      <div class="sum-item">
+        <div class="sum-val">${allListings.length}</div>
+        <div class="sum-key">Total Listings</div>
+      </div>
+      <div class="sum-divider"></div>
+      <div class="sum-item">
+        <div class="sum-val">${sources.length}</div>
+        <div class="sum-key">Sources</div>
+      </div>
+      <div class="sum-divider"></div>
+      <div class="sum-item">
+        <div class="sum-val">${minP ? '$' + minP.toLocaleString() : '—'}</div>
+        <div class="sum-key">Lowest Price</div>
+      </div>
+      <div class="sum-divider"></div>
+      <div class="sum-item">
+        <div class="sum-val">${maxP ? '$' + maxP.toLocaleString() : '—'}</div>
+        <div class="sum-key">Highest Price</div>
+      </div>
+      <div class="sum-divider"></div>
+      <div class="sum-item">
+        <div class="sum-val">${avgP ? '$' + avgP.toLocaleString() : '—'}</div>
+        <div class="sum-key">Avg Price</div>
+      </div>
+    `;
+  }
+
+  function buildPills() {
+    const sources = ['All', ...new Set(allListings.map(l => l.source))];
+    document.getElementById('filterPills').innerHTML = sources.map(s =>
+      `<div class="pill ${s === 'All' ? 'active' : ''}" onclick="filterBySource('${s}')">${s} ${s === 'All' ? `(${allListings.length})` : `(${allListings.filter(l=>l.source===s).length})`}</div>`
+    ).join('');
+  }
+
+  function filterBySource(source) {
+    activeSourceFilter = source === 'All' ? 'all' : source;
+    document.querySelectorAll('.pill').forEach(p => {
+      p.classList.toggle('active', p.textContent.trim().startsWith(source));
+    });
+    renderTable();
+  }
+
+  function setSortAndRender(sort) {
+    document.getElementById('sortSelect').value = sort;
+    renderTable();
+  }
+
+  function renderTable() {
+    const sort = document.getElementById('sortSelect').value;
+    let list = activeSourceFilter === 'all'
+      ? [...allListings]
+      : allListings.filter(l => l.source === activeSourceFilter);
+
+    list.sort((a, b) => {
+      if (sort === 'price_asc')  return (a.price_raw || 999999999) - (b.price_raw || 999999999);
+      if (sort === 'price_desc') return (b.price_raw || 0) - (a.price_raw || 0);
+      if (sort === 'year_desc')  return (b.year || 0) - (a.year || 0);
+      if (sort === 'year_asc')   return (a.year || 0) - (b.year || 0);
+      if (sort === 'source')     return a.source.localeCompare(b.source);
+      return 0;
+    });
+
+    document.getElementById('resultCount').textContent = list.length;
+
+    const badgeClass = { auction: 'tag-auction', canada: 'tag-canada', usa: 'tag-usa' };
+
+    document.getElementById('listingsBody').innerHTML = list.map(l => {
+      const priceClass = (l.price === 'Visit site' || l.price === 'See listing') ? 'price-cell unknown' : 'price-cell';
+      const badge = badgeClass[l.source_badge] || 'tag-canada';
+      const imgHtml = l.image
+        ? `<img class="car-thumb" src="${l.image}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+           <div class="thumb-placeholder" style="display:none;">997</div>`
+        : `<div class="thumb-placeholder">997</div>`;
+
+      return `
+        <tr onclick="window.open('${l.url}','_blank')">
+          <td class="td-thumb">${imgHtml}</td>
+          <td class="td-title">
+            <div class="source-tag ${badge}">${l.source}</div>
+            <div class="listing-title">${l.title}</div>
+            <div class="listing-notes">${l.notes || ''}</div>
+          </td>
+          <td class="year-cell">${l.year || '—'}</td>
+          <td class="${priceClass}">${l.price}</td>
+          <td class="location-cell">${l.location || '—'}</td>
+          <td>
+            <span class="source-tag ${badge}">${l.source_badge?.toUpperCase() || ''}</span>
+          </td>
+          <td><a class="open-btn" href="${l.url}" target="_blank" onclick="event.stopPropagation()">OPEN ↗</a></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Check server status on page load
+  checkServer();
+  setInterval(checkServer, 15000);
+</script>
+</body>
+</html>
